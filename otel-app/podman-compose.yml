@@ -1,0 +1,47 @@
+version: "3.9"
+
+services:
+
+  app:
+    image: localhost/otel-app_app:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"   # Flask
+      - "8000:8000"   # Prometheus metrics dal container Flask (opzionale)
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+    depends_on:
+      - otel-collector
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.90.0
+    volumes:
+      - type: bind
+        source: /Users/pcpaolo/otel-app/otel-collector-config.yml
+        target: /etc/otel-collector-config.yml
+        consistency: cached
+    command: ["--config", "/etc/otel-collector-config.yml"]
+    ports:
+      - "4317:4317"   # OTLP gRPC
+      - "8888:8888"   # Prometheus metrics
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - type: bind
+        source: /Users/pcpaolo/otel-app/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        consistency: cached
+    ports:
+      - "9090:9090"
+    depends_on:
+      - 
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - 
